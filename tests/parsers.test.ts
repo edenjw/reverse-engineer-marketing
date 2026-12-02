@@ -246,3 +246,37 @@ describe("diff", () => {
     expect(d.content[0]!.added.map(a => a.url)).toEqual(["https://x/c", "https://x/d"]);
   });
 });
+
+describe("korean report", () => {
+  const bundle = () => {
+    const store = new EvidenceStore();
+    store.add({ source: "appstore", kind: "observation", title: "App Store: X", data: { ratingCount: 21211 } });
+    return {
+      brand: "X",
+      tool: { version: "0.1.0" },
+      harness: { version: "3", sha: "abc" },
+      generatedAt: "2026-12-02T00:00:00Z",
+      credits: {},
+      evidence: store.items,
+      unknowns: [{ channel: "paid_meta", reason: "no key" }],
+      scorecard: scorecard(store),
+    } as any;
+  };
+  it("has Korean headings, no ads, and the action section last", async () => {
+    const { renderMarkdown } = await import("../src/report/markdown.js");
+    const md = renderMarkdown(bundle());
+    expect(md).toContain("## 채널 점수표");
+    expect(md).toContain("| 채널 | 상태 | 강도 | 관찰 내용 | 근거 |");
+    expect(md).toContain("원본은 DansUGC의 REM이며 MIT로 개조한다");
+    expect(md).not.toMatch(/dansugc\.com|utm_source=rem|UGC for your ads/i);
+    const headings = md.split("\n").filter(l => l.startsWith("## "));
+    expect(headings.at(-1)).toBe("## 우리 앱에 적용할 행동");
+    expect(md).toContain("- [ ] (직접 작성)");
+  });
+  it("also ends with the action section after an AI narrative", async () => {
+    const { renderMarkdown } = await import("../src/report/markdown.js");
+    const md = renderMarkdown(bundle(), { narrative: "# T\n## TL;DR\n- a" });
+    expect(md.trimEnd().split("\n").some(l => l === "## 우리 앱에 적용할 행동")).toBe(true);
+    expect(md.indexOf("## 우리 앱에 적용할 행동")).toBeGreaterThan(md.indexOf("## 근거"));
+  });
+});
