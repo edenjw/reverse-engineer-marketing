@@ -4,6 +4,7 @@
 // that rank on Google for the brand (the Reddit-SEO surface).
 import { addContent, type Ctx } from "../context.js";
 import { clip } from "../http.js";
+import { TITLE } from "../copy.js";
 
 const SELF_PROMO = /\b(?:i|we) (?:just )?(?:built|made|created|launched|developed|shipped)\b|\bmy (?:app|startup|tool|side ?project|product|saas)\b|\bfeedback on my\b|\bshow ?off\b/i;
 const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -85,7 +86,7 @@ export async function collectReddit(ctx: Ctx): Promise<void> {
   const domain = target.domain;
   const q = encodeURIComponent(brand);
   if (!ctx.sc) {
-    store.unknown({ channel: "reddit_marketing", reason: "SCRAPECREATORS_API_KEY not set — Reddit not checked", manualCheck: `https://www.reddit.com/search/?q=${q}` });
+    store.unknown({ channel: "reddit_marketing", reason: "SCRAPECREATORS_API_KEY가 없음 — Reddit을 확인하지 않음", manualCheck: `https://www.reddit.com/search/?q=${q}` });
     return;
   }
   const sc = ctx.sc;
@@ -140,7 +141,8 @@ export async function collectReddit(ctx: Ctx): Promise<void> {
           created: String(sub.created_at ?? "").slice(0, 10),
           description: clip(sub.description, 200),
           linkedFromSite: Boolean(found.socials.reddit),
-          note: found.socials.reddit ? "linked from the company site" : String(sub.description ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(brandNorm) ? "brand-named subreddit (may be fan-run)" : "same name as the brand — may be unrelated",
+          brandNamed: !found.socials.reddit && String(sub.description ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(brandNorm),
+          note: found.socials.reddit ? "회사 사이트에서 연결됨" : String(sub.description ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").includes(brandNorm) ? "브랜드명 서브레딧(팬 운영일 수 있음)" : "브랜드와 같은 이름 — 무관할 수 있음",
         }
       : null;
 
@@ -152,20 +154,20 @@ export async function collectReddit(ctx: Ctx): Promise<void> {
   const re1 = store.add({
     source: "reddit",
     kind: "derivation",
-    title: `Reddit marketing: ${affiliatedPosts.length} brand/founder posts, ${affiliatedComments.length} brand/founder replies in big threads${ownSub ? `, r/${ownSub.name} (${ownSub.weeklyActive?.toLocaleString?.("en-US") ?? "?"} weekly active, ${ownSub.note})` : ""}`,
+    title: `${TITLE.redditMarketing}: 브랜드/창업자 게시 ${affiliatedPosts.length}건, 대형 스레드의 브랜드/창업자 댓글 ${affiliatedComments.length}건${ownSub ? `, r/${ownSub.name} (주간 활성 ${ownSub.weeklyActive?.toLocaleString?.("en-US") ?? "?"}명, ${ownSub.note})` : ""}`,
     url: `https://www.reddit.com/search/?q=${q}`,
     data: {
       affiliatedPosts: affiliatedPosts.slice(0, 8),
       affiliatedComments: affiliatedComments.slice(0, 8),
       launchPosts: posts.filter(p => p.selfPromo).slice(0, 6),
       ownSubreddit: ownSub,
-      note: "Affiliation is inferred from usernames and phrases like \"I'm the founder\" / \"we built\" — verify before citing as fact.",
+      note: "소속 여부는 사용자 이름과 \"I'm the founder\" / \"we built\" 같은 표현으로 추정한 것이니, 사실로 인용하기 전에 확인하세요.",
     },
   });
   const re2 = store.add({
     source: "reddit",
     kind: "observation",
-    title: `Reddit mentions: ${posts.length} threads naming ${brand} across ${Object.keys(subs).length} subreddits, ${posts.filter(p => p.comparison).length} comparison threads, ${recommendations.length} organic mentions in comments`,
+    title: `${TITLE.redditMentions}: ${brand}를 언급한 스레드 ${posts.length}건(서브레딧 ${Object.keys(subs).length}개), 비교 스레드 ${posts.filter(p => p.comparison).length}건, 댓글의 자연 언급 ${recommendations.length}건`,
     url: `https://www.reddit.com/search/?q=${q}`,
     data: {
       subreddits: Object.fromEntries(Object.entries(subs).sort((a, b) => b[1] - a[1]).slice(0, 12)),
@@ -176,12 +178,12 @@ export async function collectReddit(ctx: Ctx): Promise<void> {
     },
   });
   addContent(ctx, posts.filter(p => p.affiliated).map(p => threadItem(p, ["brand/founder post"])), re1.id);
-  addContent(ctx, affiliatedComments.map((c, i) => ({ id: `rc:${c.url ?? i}`, platform: "reddit" as const, kind: "comment" as const, url: c.url ?? "", text: c.body, author: `u/${c.author}`, date: c.date, metrics: { score: c.score }, tags: ["brand/founder reply"], title: `in: ${c.thread}` })), re1.id);
-  addContent(ctx, [...posts].sort((a, b) => b.score - a.score).map(p => threadItem(p, [p.comparison ? "comparison" : "", ASK.test(p.title) ? "asks for recommendations" : ""].filter(Boolean))), re2.id);
-  addContent(ctx, recommendations.slice(0, 10).map((c, i) => ({ id: `rc:${c.url ?? `m${i}`}`, platform: "reddit" as const, kind: "comment" as const, url: c.url ?? "", text: c.body, author: `u/${c.author}`, date: c.date, metrics: { score: c.score }, tags: ["organic mention"], title: `in: ${c.thread}` })), re2.id);
+  addContent(ctx, affiliatedComments.map((c, i) => ({ id: `rc:${c.url ?? i}`, platform: "reddit" as const, kind: "comment" as const, url: c.url ?? "", text: c.body, author: `u/${c.author}`, date: c.date, metrics: { score: c.score }, tags: ["브랜드/창업자 댓글"], title: `in: ${c.thread}` })), re1.id);
+  addContent(ctx, [...posts].sort((a, b) => b.score - a.score).map(p => threadItem(p, [p.comparison ? "비교" : "", ASK.test(p.title) ? "추천 요청" : ""].filter(Boolean))), re2.id);
+  addContent(ctx, recommendations.slice(0, 10).map((c, i) => ({ id: `rc:${c.url ?? `m${i}`}`, platform: "reddit" as const, kind: "comment" as const, url: c.url ?? "", text: c.body, author: `u/${c.author}`, date: c.date, metrics: { score: c.score }, tags: ["자연 언급"], title: `in: ${c.thread}` })), re2.id);
   if (ranking.length) {
-    const re3 = store.add({ source: "reddit", kind: "observation", title: `Reddit threads ranking on Google for "${brand}": ${ranking.length} (top: ${ranking[0]!.title})`, url: `https://www.google.com/search?q=${encodeURIComponent(`site:reddit.com "${brand}"`)}`, data: ranking });
-    addContent(ctx, ranking.map(r => ({ id: `reddit:${String(r.url).match(/comments\/([a-z0-9]+)/)?.[1] ?? r.url}`, platform: "reddit" as const, kind: "thread" as const, url: r.url, title: r.title, text: r.snippet || undefined, author: r.subreddit ? `r/${r.subreddit}` : undefined, tags: ["ranks on Google"] })), re3.id);
+    const re3 = store.add({ source: "reddit", kind: "observation", title: `${TITLE.redditRanking} ("${brand}"): ${ranking.length}건(상위: ${ranking[0]!.title})`, url: `https://www.google.com/search?q=${encodeURIComponent(`site:reddit.com "${brand}"`)}`, data: ranking });
+    addContent(ctx, ranking.map(r => ({ id: `reddit:${String(r.url).match(/comments\/([a-z0-9]+)/)?.[1] ?? r.url}`, platform: "reddit" as const, kind: "thread" as const, url: r.url, title: r.title, text: r.snippet || undefined, author: r.subreddit ? `r/${r.subreddit}` : undefined, tags: ["Google 노출"] })), re3.id);
   }
 }
 

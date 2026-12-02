@@ -72,7 +72,10 @@ export function unknownsSection(bundle: EvidenceBundle): string {
 export function renderMarkdown(bundle: EvidenceBundle, opts: { narrative?: string } = {}): string {
   const header = `<sub>reverse-engineer-marketing v${bundle.tool.version} · 하네스 v${bundle.harness.version} (${bundle.harness.sha}) · ${bundle.generatedAt.slice(0, 10)}${bundle.credits.scrapecreators != null ? ` · Scrape Creators 크레딧 ${bundle.credits.scrapecreators}` : ""} · ${ORIGIN_NOTICE}</sub>`;
   const actions = actionsSection(bundle);
-  if (opts.narrative) return [opts.narrative.trim(), "", "---", "", evidenceAppendix(bundle), "", header, "", actions, ""].join("\n");
+  if (opts.narrative) {
+    const hasActions = /^## 우리 앱에 적용할 행동\s*$/m.test(opts.narrative);
+    return [opts.narrative.trim(), "", "---", "", evidenceAppendix(bundle), "", header, "", hasActions ? "" : actions, ""].filter(x => x !== "").join("\n");
+  }
 
   const top = engines(bundle.scorecard);
   const ev = (src: string) => bundle.evidence.filter(e => e.source === src);

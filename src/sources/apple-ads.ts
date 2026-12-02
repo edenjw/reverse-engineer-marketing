@@ -4,6 +4,7 @@
 import { addContent, type Ctx } from "../context.js";
 import { clip, fetchJson } from "../http.js";
 import { tally } from "./paid.js";
+import { TITLE } from "../copy.js";
 
 const API = "https://adrepository.apple.com/api/v1";
 const PAGE = 50;
@@ -52,14 +53,14 @@ export async function collectAppleAds(ctx: Ctx): Promise<void> {
   const appIds = [...new Set([target.appleId, ...found.appStoreIds, ...store.bySource("appstore").map(e => String((e.data as any)?.appId ?? ""))].filter(Boolean) as string[])].slice(0, 2);
   const manual = "https://adrepository.apple.com/";
   if (!appIds.length) {
-    store.unknown({ channel: "paid_apple", reason: "No iOS app found for this company, so Apple Search Ads were not checked", manualCheck: manual });
+    store.unknown({ channel: "paid_apple", reason: "이 회사에 해당하는 iOS 앱을 찾지 못해 Apple 검색광고는 확인하지 않음", manualCheck: manual });
     return;
   }
   const brand = found.brandName ?? target.brand ?? "";
   for (const appId of appIds) {
     const { ads, total, start, end } = await adsFor(appId);
     if (!total) {
-      store.add({ source: "apple_ads", kind: "observation", title: `Apple Search Ads: no ads for app ${appId} in Apple's EU Ad Repository (last year)`, url: manual, data: { appId, note: "The repository covers EU countries only; ads elsewhere are not visible." } });
+      store.add({ source: "apple_ads", kind: "observation", title: `${TITLE.appleAds}: 앱 ${appId}의 광고가 Apple EU 광고 저장소에 없음(최근 1년)`, url: manual, data: { appId, note: "이 저장소는 EU 국가의 광고만 다룹니다. 그 외 지역의 광고는 확인할 수 없습니다." } });
       continue;
     }
     const endMs = end ? Date.parse(end) : Date.now();
@@ -70,7 +71,7 @@ export async function collectAppleAds(ctx: Ctx): Promise<void> {
     const e = store.add({
       source: "apple_ads",
       kind: "observation",
-      title: `Apple Search Ads: ${total.toLocaleString("en-US")} App Store ads for ${name} in the EU over the last year (${live.length} of ${ads.length} sampled still serving)`,
+      title: `${TITLE.appleAds}: 최근 1년 EU에서 ${name} App Store 광고 ${total.toLocaleString("en-US")}건(표본 ${ads.length}건 중 ${live.length}건이 게재 중)`,
       url: manual,
       data: {
         appId,
@@ -92,7 +93,7 @@ export async function collectAppleAds(ctx: Ctx): Promise<void> {
         languages: tally(ads.map(a => a.defaultLanguageTag ?? "")),
         targeting: { age: targeting("ageTarget"), gender: targeting("genderTarget"), location: targeting("locationTarget"), customerType: targeting("customerTypeTarget"), of: ads.length },
         withVideo: ads.filter(a => (a.adAssets ?? []).some(x => x.videoUrl)).length,
-        note: "Apple's Ad Repository covers App Store ads served in EU countries only (DSA). Counts outside the EU are unknown.",
+        note: "Apple 광고 저장소는 EU 국가에서 게재된 App Store 광고만 다룹니다(DSA). EU 밖 건수는 확인할 수 없습니다.",
       },
     });
     // One card per distinct creative (first asset), newest first.
@@ -137,9 +138,9 @@ export async function collectAppleAds(ctx: Ctx): Promise<void> {
       store.add({
         source: "apple_ads",
         kind: "observation",
-        title: `Apple Search Ads: ${others.length} other apps advertise under names like "${brand}" (copycats or brand bidders)`,
+        title: `${TITLE.appleAds}: "${brand}"와 비슷한 이름의 다른 앱 ${others.length}개가 광고 중(모방 앱 또는 브랜드 입찰 가능)`,
         url: manual,
-        data: { apps: others.slice(0, 12).map(x => ({ appId: x.id, name: x.name, appStore: `https://apps.apple.com/app/id${x.id}` })), note: "Same-name apps running App Store ads. Whether they bid on the brand keyword is not public." },
+        data: { apps: others.slice(0, 12).map(x => ({ appId: x.id, name: x.name, appStore: `https://apps.apple.com/app/id${x.id}` })), note: "같은 이름의 앱이 App Store 광고를 집행 중입니다. 브랜드 키워드 입찰 여부는 공개되지 않습니다." },
       });
   }
 }

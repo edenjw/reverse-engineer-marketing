@@ -84,7 +84,7 @@ export async function reverseEngineer(input: string, opts: RunOptions = {}): Pro
   if (target.url) {
     log(`→ website ${target.url}`);
     await timed("website", ["website"], () => runSource(ctx, "website", collectWebsite));
-  } else skip(ctx, "website", "no website found for this app");
+  } else skip(ctx, "website", "이 앱에 해당하는 웹사이트를 찾지 못함");
 
   const jobs: [Area, string, () => Promise<void>][] = [
     ["seo", "seo", () => runSource(ctx, "seo", collectSeo)],

@@ -12,7 +12,7 @@ export async function collectWayback(ctx: Ctx): Promise<void> {
   const { json } = await fetchJson<string[][]>(cdx, { timeoutMs: 25_000 });
   const rows = (json ?? []).slice(1).map(r => r[0]!).filter(Boolean);
   if (!rows.length) {
-    store.unknown({ channel: "positioning_history", reason: "No Wayback Machine snapshots", manualCheck: `https://web.archive.org/web/*/${target.domain}` });
+    store.unknown({ channel: "positioning_history", reason: "Wayback Machine 스냅샷 없음", manualCheck: `https://web.archive.org/web/*/${target.domain}` });
     return;
   }
   // Oldest, ~2y, ~1y, ~6mo ago, latest.
@@ -35,7 +35,7 @@ export async function collectWayback(ctx: Ctx): Promise<void> {
   store.add({
     source: "wayback",
     kind: "observation",
-    title: `Homepage history: first archived ${history[0]?.date ?? rows[0]!.slice(0, 4)}, ${rows.length} monthly snapshots`,
+    title: `홈페이지 이력: 최초 아카이브 ${history[0]?.date ?? rows[0]!.slice(0, 4)}, 월별 스냅샷 ${rows.length}개`,
     url: `https://web.archive.org/web/*/${target.domain}`,
     data: { firstSeen: rows[0], monthlySnapshots: rows.length, history },
   });
@@ -129,7 +129,7 @@ export async function collectHackerNews(ctx: Ctx): Promise<void> {
   const { json } = await fetchJson<any>(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(target.domain)}&restrictSearchableAttributes=url&hitsPerPage=30`);
   const hits = (json?.hits ?? []) as any[];
   if (!hits.length) {
-    store.add({ source: "hackernews", kind: "observation", title: "No Hacker News submissions of the domain", url: `https://hn.algolia.com/?query=${target.domain}`, data: [] });
+    store.add({ source: "hackernews", kind: "observation", title: "이 도메인의 Hacker News 제출 글 없음", url: `https://hn.algolia.com/?query=${target.domain}`, data: [] });
     return;
   }
   const top = hits
@@ -138,7 +138,7 @@ export async function collectHackerNews(ctx: Ctx): Promise<void> {
   store.add({
     source: "hackernews",
     kind: "observation",
-    title: `Hacker News: ${json.nbHits} submissions, best ${top[0]!.points} points${top.some(t => t.showHN) ? ", has Show HN launch" : ""}`,
+    title: `Hacker News: 제출 ${json.nbHits}건, 최고 ${top[0]!.points}점${top.some(t => t.showHN) ? ", Show HN 런치 있음" : ""}`,
     url: `https://hn.algolia.com/?query=${target.domain}`,
     data: top.slice(0, 8),
   });

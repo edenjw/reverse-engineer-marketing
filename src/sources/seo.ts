@@ -1,5 +1,6 @@
 import type { Ctx } from "../context.js";
 import { fetchText } from "../http.js";
+import { TITLE } from "../copy.js";
 
 const AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "CCBot", "Applebot-Extended", "Bytespider"];
 
@@ -157,7 +158,7 @@ export async function collectSeo(ctx: Ctx): Promise<void> {
   store.add({
     source: "seo",
     kind: "derivation",
-    title: urls.length ? `Sitemap: ${analysis.totalUrls.toLocaleString("en-US")} URLs, ${analysis.sections.filter(s => s.programmatic).length} programmatic page families, ${analysis.blogPostsLast90d} content updates in 90d` : "No readable sitemap found",
+    title: urls.length ? `${TITLE.sitemap}: URL ${analysis.totalUrls.toLocaleString("en-US")}개, 프로그램형 페이지 계열 ${analysis.sections.filter(s => s.programmatic).length}개, 90일 콘텐츠 갱신 ${analysis.blogPostsLast90d}건` : TITLE.noSitemap,
     url: [...seen][0],
     data: { ...analysis, sitemapsRead: [...seen].slice(0, 10) },
   });
@@ -165,7 +166,7 @@ export async function collectSeo(ctx: Ctx): Promise<void> {
   store.add({
     source: "seo",
     kind: "observation",
-    title: `AI-search stance: ${llms ? "has llms.txt" : "no llms.txt"}; ${robots ? Object.entries(robots.aiBots).filter(([, v]) => v === "blocked").map(([k]) => k).join(", ") || "no AI bots blocked" : "robots.txt missing"}`,
+    title: `${TITLE.aiStance}: ${llms ? "llms.txt 있음" : "llms.txt 없음"}; ${robots ? Object.entries(robots.aiBots).filter(([, v]) => v === "blocked").map(([k]) => k).join(", ") || "AI 봇 차단 없음" : "robots.txt 없음"}`,
     url: `${origin}/robots.txt`,
     data: { robots, llmsTxt: llms ? llms.slice(0, 1500) : null },
   });
@@ -174,6 +175,6 @@ export async function collectSeo(ctx: Ctx): Promise<void> {
     // What Google surfaces first for the domain ≈ their SEO money pages.
     const res = await ctx.sc.get<any>("/v1/google/search", { query: `site:${target.domain}` }).catch(() => null);
     const results = (res?.results ?? []).slice(0, 10).map((r: any) => ({ title: r.title, url: r.url, description: r.description }));
-    if (results.length) store.add({ source: "seo", kind: "observation", title: `Top Google results for site:${target.domain}`, url: `https://www.google.com/search?q=site:${target.domain}`, data: results });
+    if (results.length) store.add({ source: "seo", kind: "observation", title: `${TITLE.topGoogle} (site:${target.domain})`, url: `https://www.google.com/search?q=site:${target.domain}`, data: results });
   }
 }

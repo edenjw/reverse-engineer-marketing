@@ -19,13 +19,13 @@ export async function collectPaid(ctx: Ctx): Promise<void> {
   const brand = found.brandName ?? target.brand ?? target.domain ?? "";
   const links = adLibraryLinks(brand, target.domain);
   // No public ad API for these; the pixel (see tracking) is the best free signal.
-  store.unknown({ channel: "paid_tiktok", reason: "TikTok has no global ad library API; check the EU library / Creative Center by hand (TikTok pixel presence is reported under tracking)", manualCheck: links.tiktok });
-  store.unknown({ channel: "paid_reddit", reason: "Reddit's ad library was shut down; Reddit pixel presence (tracking) is the only signal", manualCheck: links.reddit });
+  store.unknown({ channel: "paid_tiktok", reason: "TikTok에는 전 세계 광고 라이브러리 API가 없습니다. EU 라이브러리/Creative Center를 직접 확인하세요(TikTok 픽셀 여부는 트래킹 항목에 있습니다)", manualCheck: links.tiktok });
+  store.unknown({ channel: "paid_reddit", reason: "Reddit 광고 라이브러리는 종료되었습니다. Reddit 픽셀 여부(트래킹)가 유일한 단서입니다", manualCheck: links.reddit });
 
   if (!ctx.sc) {
-    store.unknown({ channel: "paid_meta", reason: "SCRAPECREATORS_API_KEY not set", manualCheck: links.meta });
-    store.unknown({ channel: "paid_google", reason: "SCRAPECREATORS_API_KEY not set", manualCheck: links.google });
-    store.unknown({ channel: "paid_linkedin", reason: "SCRAPECREATORS_API_KEY not set", manualCheck: links.linkedin });
+    store.unknown({ channel: "paid_meta", reason: "SCRAPECREATORS_API_KEY가 없음", manualCheck: links.meta });
+    store.unknown({ channel: "paid_google", reason: "SCRAPECREATORS_API_KEY가 없음", manualCheck: links.google });
+    store.unknown({ channel: "paid_linkedin", reason: "SCRAPECREATORS_API_KEY가 없음", manualCheck: links.linkedin });
     return;
   }
   await Promise.allSettled([metaAds(ctx, brand, links.meta), googleAds(ctx, links.google), linkedinAds(ctx, brand, links.linkedin)]);
@@ -65,7 +65,7 @@ async function metaAds(ctx: Ctx, brand: string, manual: string): Promise<void> {
       if (page) break;
     }
     if (!page) {
-      store.unknown({ channel: "paid_meta", reason: `No Meta page matched "${brand}" with confidence (candidates: ${candidates.slice(0, 4).map(p => p.name).join(", ") || "none"})`, manualCheck: manual });
+      store.unknown({ channel: "paid_meta", reason: `"${brand}"에 해당하는 Meta 페이지를 확신하고 고르지 못함(후보: ${candidates.slice(0, 4).map(p => p.name).join(", ") || "없음"})`, manualCheck: manual });
       return;
     }
     // status=ALL: paused/finished campaigns are strategy too (the default is ACTIVE only).
@@ -104,7 +104,7 @@ async function metaAds(ctx: Ctx, brand: string, manual: string): Promise<void> {
     const e = store.add({
       source: "meta_ads",
       kind: "observation",
-      title: `Meta ads: ${total} ads in library, ${activeTotal} active now${activeTotal === 0 && total ? ` (paused — last ran ${new Date(lastRan * 1000).toISOString().slice(0, 10)})` : ""}, ${ads.filter(a => a.start_date && daysAgo(a.start_date) <= 30).length} launched in last 30d (sample of ${ads.length})`,
+      title: `Meta 광고: 라이브러리 ${total}건, 현재 활성 ${activeTotal}건${activeTotal === 0 && total ? ` (일시중지 — 마지막 집행 ${new Date(lastRan * 1000).toISOString().slice(0, 10)})` : ""}, 최근 30일 신규 ${ads.filter(a => a.start_date && daysAgo(a.start_date) <= 30).length}건(표본 ${ads.length}건)`,
       url: `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=ALL&view_all_page_id=${page.page_id}`,
       data: {
         page: { id: page.page_id, name: page.name, likes: page.likes, igUsername: page.ig_username, igFollowers: page.ig_followers },
@@ -174,19 +174,19 @@ async function googleAds(ctx: Ctx, manual: string): Promise<void> {
     const ge = store.add({
       source: "google_ads",
       kind: "observation",
-      title: `Google ads: ~${res?.number_of_ads_estimate ?? ads.length} ads pointing at ${domain} (${recent} shown in last 30d), formats ${Object.keys(tally(ads.map(a => a.format))).join("/") || "n/a"}`,
+      title: `Google 광고: ${domain}을 가리키는 광고 약 ${res?.number_of_ads_estimate ?? ads.length}건(최근 30일 노출 ${recent}건), 형식 ${Object.keys(tally(ads.map(a => a.format))).join("/") || "없음"}`,
       url: `https://adstransparency.google.com/?region=anywhere&domain=${domain}`,
       data: {
         domain,
         estimate: res?.number_of_ads_estimate ?? ads.length,
         formats: tally(ads.map(a => a.format)),
         advertisers,
-        note: Object.keys(advertisers).length > 1 ? "Multiple advertiser names bid on this domain — check for resellers, affiliates or agencies." : undefined,
+        note: Object.keys(advertisers).length > 1 ? "이 도메인에 여러 광고주 이름이 입찰합니다. 리셀러·제휴·대행사 여부를 확인하세요." : undefined,
         shownLast30d: recent,
         sample: ads.slice(0, 8).map(a => ({ advertiser: a.advertiserName, format: a.format, firstShown: a.firstShown?.slice(0, 10), lastShown: a.lastShown?.slice(0, 10), url: a.adUrl, image: a.imageUrl })),
       },
     });
-    addContent(ctx, ads.map(a => ({ id: `google:${a.creativeId}`, platform: "google_ads" as const, kind: "ad" as const, url: a.adUrl, title: `${a.format ?? "ad"} by ${a.advertiserName ?? "?"}`, thumb: a.imageUrl, author: a.advertiserName, date: a.firstShown?.slice(0, 10), status: Date.now() - Date.parse(a.lastShown) < 30 * 86_400_000 ? ("active" as const) : ("inactive" as const), tags: [a.format].filter(Boolean) })), ge.id);
+    addContent(ctx, ads.map(a => ({ id: `google:${a.creativeId}`, platform: "google_ads" as const, kind: "ad" as const, url: a.adUrl, title: `${a.format ?? "광고"} · ${a.advertiserName ?? "?"}`, thumb: a.imageUrl, author: a.advertiserName, date: a.firstShown?.slice(0, 10), status: Date.now() - Date.parse(a.lastShown) < 30 * 86_400_000 ? ("active" as const) : ("inactive" as const), tags: [a.format].filter(Boolean) })), ge.id);
   } catch (err) {
     store.unknown({ channel: "paid_google", reason: errMsg(err), manualCheck: manual });
   }
@@ -202,13 +202,13 @@ async function linkedinAds(ctx: Ctx, brand: string, manual: string): Promise<voi
     // The search is fuzzy ("Notion" also returns "Notion Studios"); keep exact advertiser matches.
     const ads = all.filter(a => norm(a.advertiser) === norm(brand) || (slug && String(a.advertiserLinkedinPage ?? "").toLowerCase().includes(slug)));
     if (!ads.length) {
-      store.add({ source: "linkedin_ads", kind: "observation", title: `LinkedIn ads: none found for advertiser "${brand}"`, url: manual, data: { otherAdvertisersMatched: Object.keys(tally(all.map(a => a.advertiser))).slice(0, 8) } });
+      store.add({ source: "linkedin_ads", kind: "observation", title: `LinkedIn 광고: 광고주 "${brand}"의 광고를 찾지 못함`, url: manual, data: { otherAdvertisersMatched: Object.keys(tally(all.map(a => a.advertiser))).slice(0, 8) } });
       return;
     }
     const le = store.add({
       source: "linkedin_ads",
       kind: "observation",
-      title: `LinkedIn ads: ${ads.length} ads by ${ads[0].advertiser} in first page (${res?.totalAds ?? "?"} fuzzy matches)`,
+      title: `LinkedIn 광고: ${ads[0].advertiser}의 광고 ${ads.length}건(첫 페이지, 유사 일치 ${res?.totalAds ?? "?"}건)`,
       url: manual,
       data: {
         adTypes: tally(ads.map(a => a.adType)),

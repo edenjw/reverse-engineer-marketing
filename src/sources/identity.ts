@@ -68,7 +68,7 @@ export async function collectWikidata(ctx: Ctx): Promise<void> {
   store.add({
     source: "wikidata",
     kind: "observation",
-    title: `Wikidata: ${org.e!.labels?.en?.value ?? brand}${inception ? `, founded ${inception}` : ""}${founders.length ? ` by ${founders.map(f => f.name).join(", ")}` : ""}${ceos.length ? `; CEO ${ceos.map(c => c.name).join(", ")}` : ""}`,
+    title: `Wikidata: ${org.e!.labels?.en?.value ?? brand}${inception ? `, ${inception} 설립` : ""}${founders.length ? `, 창업자 ${founders.map(f => f.name).join(", ")}` : ""}${ceos.length ? `, CEO ${ceos.map(c => c.name).join(", ")}` : ""}`,
     url: `https://www.wikidata.org/wiki/${org.id}`,
     data: { item: match.id, organization: org.id !== match.id ? org.id : undefined, description: org.e!.descriptions?.en?.value, inception: inception || undefined, founders, ceos, logo: logo ? commons(logo, 256) : undefined },
   });

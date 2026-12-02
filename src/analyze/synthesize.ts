@@ -56,9 +56,9 @@ export function userPrompt(bundle: EvidenceBundle): string {
     sourcesFailed: bundle.sources.filter(s => s.status !== "ok"),
   };
   return [
-    `Reverse engineer the marketing of ${bundle.brand} (${bundle.target.domain ?? bundle.target.input}).`,
-    `Today is ${bundle.generatedAt.slice(0, 10)}.`,
-    "Here is the evidence bundle. Write the report in the required format, citing evidence ids for every fact.",
+    `${bundle.brand}(${bundle.target.domain ?? bundle.target.input})의 마케팅을 역분석하세요.`,
+    `오늘은 ${bundle.generatedAt.slice(0, 10)}입니다.`,
+    "아래는 근거 묶음입니다. 지정된 형식의 보고서를 한국어로 작성하고, 모든 사실에 근거 ID를 달세요. 고유명사, URL, 인용된 원문, 근거 ID는 그대로 두세요. 없는 사실을 지어내지 마세요.",
     "```json",
     JSON.stringify(compact, null, 1),
     "```",

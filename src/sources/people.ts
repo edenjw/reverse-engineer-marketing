@@ -160,15 +160,15 @@ export async function collectFounders(ctx: Ctx): Promise<void> {
       }));
     }
   } else {
-    store.unknown({ channel: "founder_led", reason: "SCRAPECREATORS_API_KEY not set — founder names from free sources only; audience/posting not checked", manualCheck: `https://www.google.com/search?q=${encodeURIComponent(`"${brand}" founder site:linkedin.com/in`)}` });
+    store.unknown({ channel: "founder_led", reason: "SCRAPECREATORS_API_KEY가 없음 — 무료 출처의 창업자 이름만 수집했고, 팔로워·게시 여부는 확인하지 않음", manualCheck: `https://www.google.com/search?q=${encodeURIComponent(`"${brand}" founder site:linkedin.com/in`)}` });
   }
 
   const fmt = (f: Founder) =>
-    `${f.name}${f.role ? ` (${f.role})` : ""}${f.linkedinFollowers ? ` · ${f.linkedinFollowers.toLocaleString("en-US")} LI followers${f.postsRecently ? ", posting" : ""}` : ""}${f.x?.followers ? ` · X ${f.x.followers.toLocaleString("en-US")}` : ""}${f.confidence === "low" ? " [weak match]" : ""}`;
+    `${f.name}${f.role ? ` (${f.role})` : ""}${f.linkedinFollowers ? ` · LinkedIn 팔로워 ${f.linkedinFollowers.toLocaleString("en-US")}명${f.postsRecently ? ", 최근 게시 있음" : ""}` : ""}${f.x?.followers ? ` · X ${f.x.followers.toLocaleString("en-US")}` : ""}${f.confidence === "low" ? " [약한 일치]" : ""}`;
   const fe = store.add({
     source: "founders",
     kind: "observation",
-    title: founders.length ? `Founders/leaders: ${founders.slice(0, 4).map(fmt).join("; ")}` : "No founder names found",
+    title: founders.length ? `창업자/리더: ${founders.slice(0, 4).map(fmt).join("; ")}` : "창업자 이름을 찾지 못함",
     url: `https://www.google.com/search?q=${encodeURIComponent(`"${brand}" founder`)}`,
     data: founders.map(({ recentXPosts, ...f }) => ({ ...f, recentXPostCount: recentXPosts?.length })),
   });
@@ -198,7 +198,7 @@ export async function collectCommunity(ctx: Ctx): Promise<void> {
   const { store, found, target } = ctx;
   const brand = found.brandName ?? target.brand ?? "";
   if (!ctx.sc) {
-    store.unknown({ channel: "community", reason: "SCRAPECREATORS_API_KEY not set — Reddit/Product Hunt skipped", manualCheck: `https://www.reddit.com/search/?q=${encodeURIComponent(target.domain ?? brand)}` });
+    store.unknown({ channel: "community", reason: "SCRAPECREATORS_API_KEY가 없음 — Reddit/Product Hunt를 건너뜀", manualCheck: `https://www.reddit.com/search/?q=${encodeURIComponent(target.domain ?? brand)}` });
     await collectReddit(ctx);
     return;
   }
@@ -210,5 +210,5 @@ export async function collectCommunity(ctx: Ctx): Promise<void> {
   // Search is fuzzy ("Cal AI" also returns Cal.com): keep pages whose slug or title contains the brand.
   const phHits = ((ph?.results ?? []) as any[]).filter(r => /producthunt\.com\/products\//.test(r.url) && (n(String(r.url).split("/products/")[1]).includes(n(brand)) || n(String(r.title).split(/[:|-]/)[0]) === n(brand))).slice(0, 3);
   if (phHits.length || found.socials.producthunt)
-    store.add({ source: "producthunt", kind: "observation", title: `Product Hunt presence: ${phHits.map(r => clip(r.title, 60)).join("; ") || found.socials.producthunt}`, url: phHits[0]?.url ?? `https://www.producthunt.com/products/${found.socials.producthunt}`, data: phHits.map(r => ({ title: r.title, url: r.url, snippet: clip(r.description, 200) })) });
+    store.add({ source: "producthunt", kind: "observation", title: `Product Hunt 존재: ${phHits.map(r => clip(r.title, 60)).join("; ") || found.socials.producthunt}`, url: phHits[0]?.url ?? `https://www.producthunt.com/products/${found.socials.producthunt}`, data: phHits.map(r => ({ title: r.title, url: r.url, snippet: clip(r.description, 200) })) });
 }
