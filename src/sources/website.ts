@@ -3,6 +3,7 @@ import { clip, fetchText } from "../http.js";
 import { brandFromDomain } from "../target.js";
 import { extractAppIds, extractFounderNames, extractPeople, extractSocials, extractUtms, pageFacts, pickKeyPages, pricingSignals, visibleText } from "./html.js";
 import { detectTags, mergeTags, type DetectedTag } from "./tracking.js";
+import { TITLE, pageKinds } from "../copy.js";
 
 const PROOF = [
   /trusted by [^.]{3,60}/i,
@@ -52,7 +53,7 @@ export async function collectWebsite(ctx: Ctx): Promise<void> {
   store.add({
     source: "website",
     kind: "observation",
-    title: `Homepage positioning: "${clip(facts.h1[0] || facts.title, 120)}"`,
+    title: `${TITLE.homepage}: "${clip(facts.h1[0] || facts.title, 120)}"`,
     url: finalUrl,
     data: {
       title: facts.title,
@@ -71,14 +72,14 @@ export async function collectWebsite(ctx: Ctx): Promise<void> {
   store.add({
     source: "website",
     kind: "observation",
-    title: `Linked channels: ${Object.keys(ctx.found.socials).join(", ") || "none found"}`,
+    title: `연결 채널: ${Object.keys(ctx.found.socials).join(", ") || "없음"}`,
     url: finalUrl,
     data: { socials: ctx.found.socials, people: ctx.found.people, appStoreIds: ctx.found.appStoreIds, playIds: ctx.found.playIds },
   });
 
   const utms = extractUtms(facts.links);
   if (utms.length)
-    store.add({ source: "website", kind: "observation", title: `${utms.length} tagged links (utm/ref) on homepage`, url: finalUrl, data: utms });
+    store.add({ source: "website", kind: "observation", title: `홈페이지의 UTM/ref 태그 링크 ${utms.length}개`, url: finalUrl, data: utms });
 
   // Tracking: page HTML + GTM containers (pixels are often only loaded via GTM).
   let tags = detectTags(home.body);
@@ -94,7 +95,7 @@ export async function collectWebsite(ctx: Ctx): Promise<void> {
 
   // Key pages: pricing / about / affiliate / demo tell monetization + motion.
   const keyPages = pickKeyPages(finalUrl, facts.links);
-  store.add({ source: "website", kind: "observation", title: `Key pages found: ${Object.keys(keyPages).join(", ") || "none"}`, url: finalUrl, data: keyPages });
+  store.add({ source: "website", kind: "observation", title: `주요 페이지: ${pageKinds(Object.keys(keyPages)) || "없음"}`, url: finalUrl, data: keyPages });
 
   const wanted = (["pricing", "about", "affiliate", "demo"] as const).filter(k => keyPages[k]);
   const pages = await Promise.allSettled(wanted.map(k => fetchText(keyPages[k]!, { timeoutMs: 12_000 })));
@@ -110,19 +111,19 @@ export async function collectWebsite(ctx: Ctx): Promise<void> {
       ctx.found.people = [...new Set([...ctx.found.people, ...extractPeople(pf.links)])];
       for (const f of pf.jsonLdFounders) ctx.found.founderHints.push({ name: f.name, role: f.role, source: "jsonld", url: p.value.finalUrl });
       for (const f of extractFounderNames(body, ctx.found.brandName)) ctx.found.founderHints.push({ ...f, source: "website_text", url: p.value.finalUrl });
-      store.add({ source: "website", kind: "observation", title: "About/team page", url: p.value.finalUrl, data: { h1: pf.h1, h2: pf.h2, excerpt: clip(body, 1200), linkedinPeople: extractPeople(pf.links) } });
+      store.add({ source: "website", kind: "observation", title: "소개/팀 페이지", url: p.value.finalUrl, data: { h1: pf.h1, h2: pf.h2, excerpt: clip(body, 1200), linkedinPeople: extractPeople(pf.links) } });
     }
     if (kind === "affiliate")
-      store.add({ source: "website", kind: "observation", title: "Affiliate / partner program page exists", url: p.value.finalUrl, data: { h1: pf.h1, h2: pf.h2, excerpt: clip(body, 800), commission: body.match(/\d{1,2}\s?%[^.]{0,60}(?:commission|recurring|lifetime|revenue)/i)?.[0] } });
+      store.add({ source: "website", kind: "observation", title: `${TITLE.affiliate} 페이지 있음`, url: p.value.finalUrl, data: { h1: pf.h1, h2: pf.h2, excerpt: clip(body, 800), commission: body.match(/\d{1,2}\s?%[^.]{0,60}(?:commission|recurring|lifetime|revenue)/i)?.[0] } });
     if (kind === "demo")
-      store.add({ source: "website", kind: "observation", title: "Demo / contact-sales page exists", url: p.value.finalUrl, data: { h1: pf.h1, ctas: pf.ctas } });
+      store.add({ source: "website", kind: "observation", title: `${TITLE.demo} 있음`, url: p.value.finalUrl, data: { h1: pf.h1, ctas: pf.ctas } });
   });
 
   const pricing = pricingSignals(pricingText || text);
   store.add({
     source: "website",
     kind: "derivation",
-    title: `Monetization: ${describePricing(pricing)}`,
+    title: `${TITLE.monetization}: ${describePricing(pricing)}`,
     url: keyPages.pricing ?? finalUrl,
     data: { ...pricing, pricingPageFound: Boolean(keyPages.pricing) },
   });
@@ -133,7 +134,7 @@ function addTracking(ctx: Ctx, tags: DetectedTag[], url: string, gtmIds: string[
   ctx.store.add({
     source: "tracking",
     kind: "observation",
-    title: pixels.length ? `Ad/attribution pixels: ${pixels.map(p => p.name).join(", ")}` : "No ad pixels detected on homepage (or loaded server-side)",
+    title: pixels.length ? `${TITLE.pixels}: ${pixels.map(p => p.name).join(", ")}` : `${TITLE.noPixels}(또는 서버 쪽에서만 로드됨)`,
     url,
     data: { pixels, gtmContainersScanned: gtmIds.slice(0, 2) },
   });
@@ -141,18 +142,18 @@ function addTracking(ctx: Ctx, tags: DetectedTag[], url: string, gtmIds: string[
   if (rest.length) {
     const byCat: Record<string, string[]> = {};
     for (const t of rest) (byCat[t.category] ??= []).push(t.name + (t.ids.length ? ` (${t.ids.join(", ")})` : ""));
-    ctx.store.add({ source: "tracking", kind: "observation", title: `Marketing stack: ${rest.map(t => t.name).join(", ")}`, url, data: { byCategory: byCat, tags: rest } });
+    ctx.store.add({ source: "tracking", kind: "observation", title: `${TITLE.stack}: ${rest.map(t => t.name).join(", ")}`, url, data: { byCategory: byCat, tags: rest } });
   }
 }
 
 function describePricing(p: ReturnType<typeof pricingSignals>): string {
   const bits: string[] = [];
-  if (p.freePlan) bits.push("free plan");
-  if (p.freeTrial) bits.push(p.trialDays ? `${p.trialDays}-day trial` : "free trial");
-  if (p.prices.length) bits.push(`prices ${p.prices.slice(0, 4).join(", ")}`);
-  if (p.perSeat) bits.push("per seat");
-  if (p.usageBased) bits.push("usage/credits");
-  if (p.lifetimeDeal) bits.push("lifetime deal");
-  if (p.contactSales) bits.push("sales-assisted tier");
-  return bits.join(" · ") || "no public pricing found";
+  if (p.freePlan) bits.push("무료 플랜");
+  if (p.freeTrial) bits.push(p.trialDays ? `${p.trialDays}일 체험` : "무료 체험");
+  if (p.prices.length) bits.push(`가격 ${p.prices.slice(0, 4).join(", ")}`);
+  if (p.perSeat) bits.push("좌석당");
+  if (p.usageBased) bits.push("사용량/크레딧");
+  if (p.lifetimeDeal) bits.push("평생 이용권");
+  if (p.contactSales) bits.push("영업 지원 요금제");
+  return bits.join(" · ") || "공개된 가격 정보 없음";
 }

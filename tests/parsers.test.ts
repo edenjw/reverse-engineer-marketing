@@ -6,6 +6,7 @@ import { analyzeSitemap, parseRobots, parseSitemap } from "../src/sources/seo.js
 import { detectTags, mergeTags } from "../src/sources/tracking.js";
 import { brandFromDomain, parseTarget, sameSite } from "../src/target.js";
 import { validateReport } from "../src/report/validate.js";
+import { TITLE } from "../src/copy.js";
 
 describe("target", () => {
   it("parses domains, URLs and store links", () => {
@@ -129,7 +130,7 @@ describe("seo", () => {
 describe("scorecard + validator", () => {
   it("never treats a missing source as 'none'", () => {
     const store = new EvidenceStore();
-    store.add({ source: "tracking", kind: "observation", title: "Ad/attribution pixels: Meta Pixel", data: { pixels: [{ id: "meta_pixel", name: "Meta Pixel" }] } });
+    store.add({ source: "tracking", kind: "observation", title: `${TITLE.pixels}: Meta Pixel`, data: { pixels: [{ id: "meta_pixel", name: "Meta Pixel" }] } });
     store.unknown({ channel: "paid_google", reason: "SCRAPECREATORS_API_KEY not set" });
     const card = Object.fromEntries(scorecard(store).map(c => [c.channel, c]));
     expect(card.paid_meta).toMatchObject({ status: "likely", strength: 1 });
@@ -233,16 +234,84 @@ describe("diff", () => {
         harness: { version: "2", sha: "x" },
         evidence: [
           { id: "E1", source: "meta_ads", kind: "observation", title: "Meta ads", data: { totalInLibrary: total, activeNow: live } },
-          { id: "E2", source: "website", kind: "observation", title: "Homepage positioning: x", data: { h1: [h1] } },
+          { id: "E2", source: "website", kind: "observation", title: `${TITLE.homepage}: x`, data: { h1: [h1] } },
         ],
         scorecard: [{ channel: "paid_meta", status, strength: 2, signal: "", evidence: [] }],
         content: ids.map(id => ({ id, platform: "meta_ads", kind: "ad", url: `https://x/${id}` })),
       }) as any;
     const d = diffRuns(base("2026-10-01", 100, 10, "old pitch", ["a", "b"], "dormant"), base("2026-10-18", 130, 25, "new pitch", ["b", "c", "d"], "active"));
-    expect(d.metrics.find(m => m.name === "Meta ads in library")).toMatchObject({ before: 100, after: 130, delta: 30 });
-    expect(d.channels[0]).toMatchObject({ before: "dormant 2/3", after: "active 2/3" });
+    expect(d.metrics.find(m => m.name === "Meta 광고 라이브러리")).toMatchObject({ before: 100, after: 130, delta: 30 });
+    expect(d.channels[0]).toMatchObject({ before: "휴면 2/3", after: "활성 2/3" });
     expect(d.positioning).toEqual({ before: "old pitch", after: "new pitch" });
     expect(d.content[0]).toMatchObject({ platform: "meta_ads", removed: 1 });
     expect(d.content[0]!.added.map(a => a.url)).toEqual(["https://x/c", "https://x/d"]);
+  });
+});
+
+describe("korean report", () => {
+  const bundle = () => {
+    const store = new EvidenceStore();
+    store.add({ source: "appstore", kind: "observation", title: "App Store: X", data: { ratingCount: 21211 } });
+    return {
+      brand: "X",
+      tool: { version: "0.1.0" },
+      harness: { version: "3", sha: "abc" },
+      generatedAt: "2026-12-02T00:00:00Z",
+      credits: {},
+      evidence: store.items,
+      unknowns: [{ channel: "paid_meta", reason: "no key" }],
+      scorecard: scorecard(store),
+    } as any;
+  };
+  it("has Korean headings, no ads, and the action section last", async () => {
+    const { renderMarkdown } = await import("../src/report/markdown.js");
+    const md = renderMarkdown(bundle());
+    expect(md).toContain("## 채널 점수표");
+    expect(md).toContain("| 채널 | 상태 | 강도 | 관찰 내용 | 근거 |");
+    expect(md).toContain("원본은 DansUGC의 REM이며 MIT로 개조한다");
+    expect(md).not.toMatch(/dansugc\.com|utm_source=rem|UGC for your ads/i);
+    const headings = md.split("\n").filter(l => l.startsWith("## "));
+    expect(headings.at(-1)).toBe("## 우리 앱에 적용할 행동");
+    expect(md).toContain("- [ ] (직접 작성)");
+  });
+  it("also ends with the action section after an AI narrative", async () => {
+    const { renderMarkdown } = await import("../src/report/markdown.js");
+    const md = renderMarkdown(bundle(), { narrative: "# T\n## TL;DR\n- a" });
+    expect(md.trimEnd().split("\n").some(l => l === "## 우리 앱에 적용할 행동")).toBe(true);
+    expect(md.indexOf("## 우리 앱에 적용할 행동")).toBeGreaterThan(md.indexOf("## 근거"));
+  });
+});
+
+describe("korean validation", () => {
+  it("accepts Korean required sections and still accepts the English aliases", async () => {
+    const bundle = { evidence: [{ id: "E1" }, { id: "E2" }, { id: "E3" }] as any, unknowns: [{ channel: "paid_meta", reason: "x" }] };
+    const ko = [
+      "# X — 고객 확보 방식 분석",
+      "## 요약",
+      "- a [E1]",
+      "- b [E2]",
+      "- c [E3]",
+      "## 채널 점수표",
+      "## 엔진",
+      "## 유료 광고",
+      "## 오가닉 소셜",
+      "## SEO와 AI 검색",
+      "## 창업자와 사람",
+      "## Reddit",
+      "## 퍼널과 수익화",
+      "## 확인하지 못한 것과 직접 확인하는 방법",
+      "## 우리 앱에 적용할 행동",
+      "1. one [E1]",
+      "2. two [E2]",
+      "3. three [E3]",
+      "4. four [E1]",
+      "5. five [E2]",
+    ].join("\n");
+    const v = validateReport(ko, bundle);
+    expect(v.checks.find(c => c.name === "required sections")?.ok).toBe(true);
+    expect(v.checks.find(c => c.name === "playbook grounded")?.ok).toBe(true);
+    expect(v.checks.find(c => c.name === "tl;dr grounded")?.ok).toBe(true);
+    expect(v.checks.find(c => c.name === "unknowns reported")?.ok).toBe(true);
+    expect(v.ok).toBe(true);
   });
 });

@@ -16,7 +16,7 @@ export async function collectSocial(ctx: Ctx): Promise<void> {
   };
   if (!ctx.sc) {
     for (const [channel, url] of Object.entries(manual))
-      store.unknown({ channel, reason: url ? "Account found but SCRAPECREATORS_API_KEY not set — no stats" : "No account linked from the site", manualCheck: url });
+      store.unknown({ channel, reason: url ? "계정은 찾았으나 SCRAPECREATORS_API_KEY가 없어 통계를 가져오지 못함" : "사이트에서 연결된 계정이 없음", manualCheck: url });
     return;
   }
   await discoverMissing(ctx).catch(() => {});
@@ -34,7 +34,7 @@ export async function collectSocial(ctx: Ctx): Promise<void> {
       manual.organic_tiktok = `https://www.tiktok.com/@${m.handle}`;
     }
   }
-  for (const [channel, url] of Object.entries(manual)) if (!url) store.unknown({ channel, reason: "No account linked from the website (they may still have one)" });
+  for (const [channel, url] of Object.entries(manual)) if (!url) store.unknown({ channel, reason: "웹사이트에서 연결된 계정이 없음(따로 있을 수는 있음)" });
   await Promise.allSettled([
     s.tiktok && tiktok(ctx, s.tiktok, tiktokMatch),
     s.instagram && instagram(ctx, s.instagram),
@@ -61,7 +61,7 @@ async function discoverMissing(ctx: Ctx): Promise<void> {
     if (h && keys.some(key => n(h).includes(key))) added[k] = s[k] = h;
   }
   if (Object.keys(added).length)
-    ctx.store.add({ source: "website", kind: "observation", title: `Accounts found by search (not linked from site): ${Object.entries(added).map(([k, v]) => `${k} ${v}`).join(", ")}`, url: `https://www.google.com/search?q=${encodeURIComponent(brand)}`, data: added });
+    ctx.store.add({ source: "website", kind: "observation", title: `검색으로 찾은 계정(사이트에 링크 없음): ${Object.entries(added).map(([k, v]) => `${k} ${v}`).join(", ")}`, url: `https://www.google.com/search?q=${encodeURIComponent(brand)}`, data: added });
 }
 
 async function findTikTok(ctx: Ctx): Promise<{ handle: string; reason: string } | null> {
@@ -73,10 +73,10 @@ async function findTikTok(ctx: Ctx): Promise<{ handle: string; reason: string } 
   const norm = (x: unknown) => String(x ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   for (const [platform, handle] of [["Instagram", found.socials.instagram], ["X", found.socials.x]] as const) {
     const hit = handle && users.find(u => norm(u.unique_id) === norm(handle));
-    if (hit) return { handle: hit.unique_id, reason: `found by search; handle matches their ${platform} @${handle}` };
+    if (hit) return { handle: hit.unique_id, reason: `검색으로 찾음. 핸들이 기존 ${platform} @${handle}와 일치` };
   }
   const exact = users.find(u => norm(u.nickname) === norm(brand) && u.custom_verify && norm(u.unique_id).includes(norm(brand)));
-  return exact ? { handle: exact.unique_id, reason: `found by search; verified account named "${exact.nickname}" (weak match — confirm)` } : null;
+  return exact ? { handle: exact.unique_id, reason: `검색으로 찾음. 인증 계정 이름 "${exact.nickname}" (약한 일치 — 확인 필요)` } : null;
 }
 
 async function tiktok(ctx: Ctx, handle: string, matchedBy?: string): Promise<void> {
@@ -92,10 +92,10 @@ async function tiktok(ctx: Ctx, handle: string, matchedBy?: string): Promise<voi
   const te = ctx.store.add({
     source: "tiktok",
     kind: "derivation",
-    title: `TikTok @${handle}: ${fmt(profile?.stats?.followerCount)} followers, ${fmt(profile?.stats?.videoCount)} videos, ${perWeek(recent.map(r => r.created)) ?? "?"} posts/wk, median ${fmt(median(recent.map(r => r.views)))} views (recent)`,
+    title: `TikTok @${handle}: 팔로워 ${fmt(profile?.stats?.followerCount)}명, 영상 ${fmt(profile?.stats?.videoCount)}개, 주당 게시 ${perWeek(recent.map(r => r.created)) ?? "?"}건, 최근 조회수 중앙값 ${fmt(median(recent.map(r => r.views)))}`,
     url: `https://www.tiktok.com/@${handle}`,
     data: {
-      handleSource: matchedBy ?? "linked from website",
+      handleSource: matchedBy ?? "웹사이트에서 연결",
       followers: profile?.stats?.followerCount,
       totalLikes: profile?.stats?.heartCount,
       videos: profile?.stats?.videoCount,
@@ -132,7 +132,7 @@ async function instagram(ctx: Ctx, handle: string): Promise<void> {
   const ie = ctx.store.add({
     source: "instagram",
     kind: "derivation",
-    title: `Instagram @${handle}: ${fmt(followers)} followers, ${perWeek(posts.map(p => p.created)) ?? "?"} posts/wk, median ${fmt(median(posts.map(p => p.likes)))} likes`,
+    title: `Instagram @${handle}: 팔로워 ${fmt(followers)}명, 주당 게시 ${perWeek(posts.map(p => p.created)) ?? "?"}건, 좋아요 중앙값 ${fmt(median(posts.map(p => p.likes)))}`,
     url: `https://www.instagram.com/${handle}/`,
     data: {
       followers,
@@ -159,7 +159,7 @@ async function youtube(ctx: Ctx, ref: string): Promise<void> {
   const ye = ctx.store.add({
     source: "youtube",
     kind: "observation",
-    title: `YouTube ${ch?.handle ?? ref}: ${fmt(num(ch?.subscriberCount))} subscribers, ${fmt(num(ch?.videoCount))} videos, ${fmt(num(ch?.viewCount))} total views`,
+    title: `YouTube ${ch?.handle ?? ref}: 구독자 ${fmt(num(ch?.subscriberCount))}명, 영상 ${fmt(num(ch?.videoCount))}개, 총 조회수 ${fmt(num(ch?.viewCount))}`,
     url: ch?.channel ?? `https://www.youtube.com/${ref}`,
     data: { subscribers: ch?.subscriberCount, videos: ch?.videoCount, views: ch?.viewCount, description: clip(ch?.description, 400), topVideos: top },
   });
@@ -182,7 +182,7 @@ async function x(ctx: Ctx, handle: string): Promise<void> {
   const xe = ctx.store.add({
     source: "x",
     kind: "derivation",
-    title: `X @${handle}: ${fmt(profile?.legacy?.followers_count)} followers, ${perWeek(tweets.map(t => t.created)) ?? "?"} posts/wk, median ${fmt(median(tweets.map(t => t.views)))} views`,
+    title: `X @${handle}: 팔로워 ${fmt(profile?.legacy?.followers_count)}명, 주당 게시 ${perWeek(tweets.map(t => t.created)) ?? "?"}건, 조회수 중앙값 ${fmt(median(tweets.map(t => t.views)))}`,
     url: `https://x.com/${handle}`,
     data: {
       followers: profile?.legacy?.followers_count,
@@ -205,7 +205,7 @@ async function linkedinCompany(ctx: Ctx, slug: string): Promise<void> {
   const lie = ctx.store.add({
     source: "linkedin",
     kind: "observation",
-    title: `LinkedIn ${res.name}: ${fmt(res.followers)} followers, ${fmt(res.employeeCount)} employees on LinkedIn, founded ${res.founded ?? "?"}`,
+    title: `LinkedIn ${res.name}: 팔로워 ${fmt(res.followers)}명, LinkedIn 직원 ${fmt(res.employeeCount)}명, 설립 ${res.founded ?? "?"}`,
     url: res.url,
     data: {
       followers: res.followers,

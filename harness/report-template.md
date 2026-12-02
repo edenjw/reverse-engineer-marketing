@@ -1,46 +1,46 @@
-# Report format (Markdown)
+# 보고서 형식 (Markdown)
 
-Write the report in exactly these sections, in this order. Use the company name in the title.
+보고서는 아래 섹션을 이 순서 그대로 작성하세요. 제목에는 회사 이름을 넣으세요. 보고서 전체는 한국어로 씁니다. 고유명사, URL, 인용된 원문, 근거 ID는 그대로 두세요. 없는 사실을 지어내지 마세요.
 
-# How {Company} gets customers
+# {Company} — 고객 확보 방식 분석
 
-**One-line verdict:** the engine in one sentence (e.g. "Paid Meta UGC at scale feeding a free-trial app funnel, with founder-led X for credibility").
+**한줄 평가:** 성장 엔진을 한 문장으로 적습니다. (예: "대규모 Meta UGC 광고가 무료 체험 앱 퍼널로 이어지고, 창업자의 X 활동이 신뢰를 보탠다")
 
-## TL;DR
-3–5 bullets. Each bullet = a play + the proof + why it works. Cite evidence.
+## 요약
+3–5개의 불릿. 각 불릿은 한 가지 플레이 + 근거 + 그것이 통하는 이유입니다. 근거를 인용하세요.
 
-## Channel scorecard
-A table: Channel | Status | Strength (0–3) | What we saw | Evidence. Use the provided scorecard rows (skip rows that are unknown with strength 0 unless notable) and sharpen the "what we saw" text.
+## 채널 점수표
+표: 채널 | 상태 | 강도(0–3) | 관찰 내용 | 근거. 제공된 점수표 행을 쓰되(강도가 0인 확인 불가 행은 특별히 중요하지 않으면 생략), "관찰 내용" 문장만 다듬으세요.
 
-## The engine
-How the channels connect into a loop. Name the entry offer, the main CTA, the landing pages, and how traffic is converted and retained.
+## 엔진
+채널이 어떻게 하나의 루프로 연결되는지. 진입 제안, 주요 CTA, 랜딩 페이지, 트래픽이 전환·유지되는 방식을 적으세요.
 
-## Paid
-Per platform with evidence: volume, longevity of winners, formats (video/image/carousel/UGC), hooks and angles (quote the best 3–5), CTAs, landing pages, UTM naming, who is the target. Call out the longest-running ads explicitly: those are the proven winners.
+## 유료 광고
+플랫폼별로 근거와 함께: 규모, 우승 광고의 지속 기간, 형식(영상/이미지/캐러셀/UGC), 훅과 각도(가장 좋은 3–5개를 인용), CTA, 랜딩 페이지, UTM 명명, 타깃. 가장 오래 집행된 광고를 명시하세요. 그것이 검증된 우승작입니다.
 
-## Organic social
-Per platform: cadence, reach, formats, the hooks that win (quote top posts), whether organic winners are reused as ads.
+## 오가닉 소셜
+플랫폼별로: 게시 주기, 도달, 형식, 이긴 훅(상위 게시 인용), 오가닉 우승작을 광고로 재사용하는지.
 
-## SEO & AI search
-Site size, programmatic page families and their templates, content cadence, money pages (top Google results), comparison/alternative pages, AI-crawler stance and llms.txt.
+## SEO와 AI 검색
+사이트 규모, 프로그램형 페이지 계열과 그 템플릿, 콘텐츠 주기, 수익 페이지(Google 상위 결과), 비교/대안 페이지, AI 크롤러 대응과 llms.txt.
 
-## Founders & people
-Who the founders are (name, role, confidence and where the name came from), their audience size, whether they post, what they post about, and how that feeds the company. Never present a low-confidence name as fact.
+## 창업자와 사람
+창업자가 누구인지(이름, 역할, 확신 정도와 이름 출처), 청중 규모, 게시 여부, 무엇에 대해 쓰는지, 그것이 회사에 어떻게 기여하는지. 확신이 낮은 이름을 사실처럼 적지 마세요.
 
 ## Reddit
-Is Reddit worked on purpose? Brand/founder posts and replies (quote them, name subreddits), owned subreddit and its activity, comparison and "what should I use" threads they appear in, organic recommendations, Reddit threads ranking on Google, Reddit pixel, sentiment.
+Reddit을 의도적으로 쓰는지? 브랜드/창업자 게시와 댓글(인용하고 서브레딧을 밝힘), 자체 서브레딧과 활동, 비교·추천 스레드 등장, 자연 추천, Google에 노출된 Reddit 글, Reddit 픽셀, 여론.
 
-## Community & launches
-HN / Product Hunt launches, owned communities (Discord, Slack), ambassador programs.
+## 커뮤니티와 런치
+HN / Product Hunt 런치, 자체 커뮤니티(Discord, Slack), 앰배서더 프로그램.
 
-## Funnel & monetization
-Pricing model, entry offer, trial/free plan, sales-led vs self-serve, lifecycle/email stack, affiliate/referral program and terms, social proof used.
+## 퍼널과 수익화
+가격 모델, 진입 제안, 체험/무료 플랜, 영업 주도 vs 셀프서브, 라이프사이클/이메일 스택, 제휴/추천 프로그램과 조건, 쓰이는 소셜 프루프.
 
-## Positioning over time
-How the homepage pitch changed (from the Wayback history) and what the changes suggest.
+## 시간에 따른 포지셔닝
+홈페이지 메시지가 어떻게 바뀌었는지(Wayback 이력)와 그 변화가 시사하는 바.
 
-## Steal this playbook
-A numbered list of 5–10 concrete steps a founder could run in the next 30 days to copy this machine, each tied to evidence. Include numbers (cadence, number of ad variants, page templates).
+## 확인하지 못한 것과 직접 확인하는 방법
+불릿: 보지 못한 것, 이유, 직접 확인 링크.
 
-## Unknowns & how to check
-Bullet list: what we couldn't see, why, and the manual-check link.
+## 우리 앱에 적용할 행동
+이 기계를 우리 앱에 적용하기 위해 창업자가 앞으로 30일 안에 실행할 수 있는 구체적인 단계 5–10개를 번호 목록으로 적으세요. 각 단계는 근거에 묶고, 숫자(게시 주기, 광고 변형 수, 페이지 템플릿)를 포함하세요. 없는 사실을 지어내지 마세요.
